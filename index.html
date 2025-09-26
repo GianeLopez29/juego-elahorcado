@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🎮 Juego del Ahorcado</title>
+    <style>
+        body {
+            font-family: 'Courier New', monospace;
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f0f0f0;
+            text-align: center;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 10px;
+            padding: 30px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        h1 {
+            color: #333;
+            margin-bottom: 30px;
+        }
+        
+        .ahorcado {
+            font-family: monospace;
+            font-size: 14px;
+            white-space: pre-line;
+            background: #f8f8f8;
+            padding: 20px;
+            border-radius: 5px;
+            margin: 20px 0;
+            line-height: 1.2;
+        }
+        
+        .palabra {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 20px 0;
+            letter-spacing: 5px;
+            color: #2c3e50;
+        }
+        
+        .info {
+            margin: 15px 0;
+            font-size: 16px;
+        }
+        
+        .letras-incorrectas {
+            color: #e74c3c;
+            font-weight: bold;
+        }
+        
+        .intentos {
+            color: #27ae60;
+            font-weight: bold;
+        }
+        
+        input {
+            padding: 10px;
+            font-size: 18px;
+            border: 2px solid #ddd;
+            border-radius: 5px;
+            margin: 10px;
+            text-align: center;
+            text-transform: uppercase;
+            width: 50px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            font-size: 16px;
+            background: #3498db;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+            margin: 10px;
+        }
+        
+        button:hover {
+            background: #2980b9;
+        }
+        
+        .mensaje {
+            margin: 20px 0;
+            padding: 15px;
+            border-radius: 5px;
+            font-weight: bold;
+        }
+        
+        .ganaste {
+            background: #d4edda;
+            color: #155724;
+            border: 1px solid #c3e6cb;
+        }
+        
+        .perdiste {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+        
+        .correcto {
+            background: #d1ecf1;
+            color: #0c5460;
+            border: 1px solid #bee5eb;
+        }
+        
+        .incorrecto {
+            background: #f8d7da;
+            color: #721c24;
+            border: 1px solid #f5c6cb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎮 Juego del Ahorcado</h1>
+        
+        <div class="ahorcado" id="dibujo"></div>
+        
+        <div class="palabra" id="palabra"></div>
+        
+        <div class="info">
+            <div class="letras-incorrectas">Letras incorrectas: <span id="letras-incorrectas"></span></div>
+            <div class="intentos">Intentos restantes: <span id="intentos"></span></div>
+        </div>
+        
+        <div>
+            <input type="text" id="letra-input" maxlength="1" placeholder="?">
+            <button onclick="adivinarLetra()">Adivinar</button>
+        </div>
+        
+        <div id="mensaje"></div>
+        
+        <button onclick="nuevoJuego()">Nuevo Juego</button>
+    </div>
+
+    <script>
+        const palabras = [
+            "PYTHON", "PROGRAMACION", "COMPUTADORA", "JUEGO", "AHORCADO",
+            "DESARROLLO", "CODIGO", "SOFTWARE", "TECNOLOGIA", "INTERNET",
+            "ALGORITMO", "VARIABLE", "FUNCION", "BUCLE", "CONDICIONAL"
+        ];
+
+        const dibujos = [
+            `           --------
+           |      |
+           |      O
+           |     \\|/
+           |      |
+           |     / \\
+           -`,
+            `           --------
+           |      |
+           |      O
+           |     \\|/
+           |      |
+           |     / 
+           -`,
+            `           --------
+           |      |
+           |      O
+           |     \\|/
+           |      |
+           |      
+           -`,
+            `           --------
+           |      |
+           |      O
+           |     \\|
+           |      |
+           |     
+           -`,
+            `           --------
+           |      |
+           |      O
+           |      |
+           |      |
+           |     
+           -`,
+            `           --------
+           |      |
+           |      O
+           |    
+           |      
+           |     
+           -`,
+            `           --------
+           |      |
+           |      
+           |    
+           |      
+           |     
+           -`
+        ];
+
+        let palabraActual = "";
+        let letrasAdivinadas = new Set();
+        let letrasIncorrectas = new Set();
+        let intentosRestantes = 6;
+        let juegoTerminado = false;
+
+        function obtenerPalabraAleatoria() {
+            return palabras[Math.floor(Math.random() * palabras.length)];
+        }
+
+        function mostrarPalabra() {
+            let resultado = "";
+            for (let letra of palabraActual) {
+                if (letrasAdivinadas.has(letra)) {
+                    resultado += letra + " ";
+                } else {
+                    resultado += "_ ";
+                }
+            }
+            return resultado.trim();
+        }
+
+        function actualizarInterfaz() {
+            document.getElementById("dibujo").textContent = dibujos[intentosRestantes];
+            document.getElementById("palabra").textContent = mostrarPalabra();
+            document.getElementById("letras-incorrectas").textContent = Array.from(letrasIncorrectas).sort().join(", ");
+            document.getElementById("intentos").textContent = intentosRestantes;
+        }
+
+        function mostrarMensaje(texto, clase) {
+            const mensaje = document.getElementById("mensaje");
+            mensaje.textContent = texto;
+            mensaje.className = "mensaje " + clase;
+        }
+
+        function verificarVictoria() {
+            return palabraActual.split("").every(letra => letrasAdivinadas.has(letra));
+        }
+
+        function adivinarLetra() {
+            if (juegoTerminado) return;
+
+            const input = document.getElementById("letra-input");
+            const letra = input.value.toUpperCase();
+            input.value = "";
+
+            if (!letra || letra.length !== 1 || !/[A-Z]/.test(letra)) {
+                mostrarMensaje("Por favor, ingresa solo una letra válida.", "incorrecto");
+                return;
+            }
+
+            if (letrasAdivinadas.has(letra) || letrasIncorrectas.has(letra)) {
+                mostrarMensaje("Ya has usado esa letra. Intenta con otra.", "incorrecto");
+                return;
+            }
+
+            if (palabraActual.includes(letra)) {
+                letrasAdivinadas.add(letra);
+                mostrarMensaje(`¡Correcto! La letra '${letra}' está en la palabra.`, "correcto");
+                
+                if (verificarVictoria()) {
+                    mostrarMensaje(`¡Felicidades! Has adivinado la palabra: ${palabraActual}`, "ganaste");
+                    juegoTerminado = true;
+                }
+            } else {
+                letrasIncorrectas.add(letra);
+                intentosRestantes--;
+                mostrarMensaje(`Incorrecto. La letra '${letra}' no está en la palabra.`, "incorrecto");
+                
+                if (intentosRestantes === 0) {
+                    mostrarMensaje(`¡Game Over! La palabra era: ${palabraActual}`, "perdiste");
+                    juegoTerminado = true;
+                }
+            }
+
+            actualizarInterfaz();
+        }
+
+        function nuevoJuego() {
+            palabraActual = obtenerPalabraAleatoria();
+            letrasAdivinadas = new Set();
+            letrasIncorrectas = new Set();
+            intentosRestantes = 6;
+            juegoTerminado = false;
+            
+            document.getElementById("mensaje").textContent = "";
+            document.getElementById("mensaje").className = "";
+            
+            actualizarInterfaz();
+        }
+
+        // Permitir presionar Enter para adivinar
+        document.getElementById("letra-input").addEventListener("keypress", function(e) {
+            if (e.key === "Enter") {
+                adivinarLetra();
+            }
+        });
+
+        // Iniciar el juego
+        nuevoJuego();
+    </script>
+</body>
+</html>
